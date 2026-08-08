@@ -1,0 +1,18 @@
+# Python 3.13 required. NOT 3.14.
+#
+# 3.14 does NOT work: webrtcvad ships no wheel for any Python version and
+# webrtcvad-wheels stops at cp313, so on 3.14 pip falls back to a source build
+# that needs MSVC. Everything below is a prebuilt wheel on 3.13/Windows.
+
+openwakeword==0.6.0        # wake word, local ONNX, no API key
+onnxruntime==1.28.0        # openwakeword's inference backend on Windows
+sounddevice==0.5.5         # mic capture (pyaudio has no cp313/cp314 wheel)
+webrtcvad-wheels==2.0.14   # imports as `webrtcvad`; prebuilt fork of webrtcvad
+faster-whisper==1.2.1      # local speech-to-text
+pyttsx3==2.99              # local TTS (SAPI5 on Windows); offline fallback
+edge-tts==7.2.8            # British neural TTS. Free, no API key, but ONLINE.
+                           # MP3 is decoded by PyAV, already pulled in by
+                           # faster-whisper. Set TTS_ENGINE="sapi5" in
+                           # config.py to stay fully offline.
+anthropic==0.120.0         # Claude
+python-dotenv==1.2.2       # .env loading

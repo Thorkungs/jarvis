@@ -1,0 +1,15 @@
+# secrets and personal data -- never commit these
+.env
+.web_token
+profile.json
+settings.json
+notes.md
+
+# generated at runtime
+.app_index.json
+jarvis.ico
+
+# python
+.venv/
+__pycache__/
+*.pyc

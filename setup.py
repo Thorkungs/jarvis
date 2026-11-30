@@ -1,4 +1,4 @@
-"""First-run setup. Asks for a key, learns who you are, turns on what you want.
+"""First-run setup. Connects Claude, learns who you are, turns on what you want.
 
     python setup.py
 
@@ -8,7 +8,7 @@ Enter.
 
 Everything it writes:
 
-    .env            your Anthropic API key, and nothing else
+    .env            your Anthropic API key, if you use one, and nothing else
     settings.json   feature toggles and device names
     profile.json    what JARVIS knows about you
 
@@ -67,14 +67,61 @@ def save_settings(settings: dict) -> None:
     SETTINGS.write_text(json.dumps(settings, indent=2), encoding="utf-8")
 
 
-# -- 1. API key -------------------------------------------------------------
+# -- 1. Claude --------------------------------------------------------------
+
+def step_brain() -> bool:
+    banner("1 of 4   How JARVIS reaches Claude")
+    print("  JARVIS uses Claude for everything it says and decides. Speech")
+    print("  recognition and the wake word both run locally. Pick one:\n")
+    print("  1. Anthropic API key   -- pay per use. Fastest replies.")
+    print("  2. Claude subscription -- uses your own Claude Code login, so it")
+    print("     counts against your Pro/Max plan limits. No key needed, about")
+    print("     a second slower per reply.\n")
+
+    current = load_settings().get("CLAUDE_BACKEND", "api")
+    choice = ask("Which? (1/2)", "2" if current == "claude_code" else "1")
+    settings = load_settings()
+    if choice.strip() == "2":
+        if not step_claude_code():
+            return False
+        settings["CLAUDE_BACKEND"] = "claude_code"
+        save_settings(settings)
+        return True
+
+    settings["CLAUDE_BACKEND"] = "api"
+    save_settings(settings)
+    return step_api_key()
+
+
+def step_claude_code() -> bool:
+    sys.path.insert(0, str(ROOT))
+    from brain import claude_code
+
+    try:
+        exe = claude_code.find_claude()
+    except RuntimeError:
+        print("\n  Claude Code is not installed. In PowerShell run:\n")
+        print(f"    {C_CYAN}irm https://claude.ai/install.ps1 | iex{C_OFF}\n")
+        print("  then run `claude` once, log in with your Claude account, and")
+        print("  re-run this setup.")
+        return False
+
+    print(f"\n  Found Claude Code at {C_DIM}{exe}{C_OFF}")
+    print("  Checking you are logged in...", end="", flush=True)
+    try:
+        reply = claude_code.complete("Reply with exactly: ok", timeout=120)
+        if "ok" not in reply.lower():
+            raise RuntimeError(reply[:110])
+        print(f" {C_CYAN}works.{C_OFF}")
+        return True
+    except Exception as exc:
+        print(f"\n  Could not verify: {str(exc)[:110]}")
+        print("  Run `claude` in a terminal and log in, then try again.")
+        return yes("  Use it anyway?", default=False)
+
 
 def step_api_key() -> bool:
-    banner("1 of 4   Anthropic API key")
-    print("  JARVIS uses Claude for everything it says and decides. This is")
-    print("  the only credential it needs -- speech recognition and the wake")
-    print("  word both run locally on your machine.\n")
-    print(f"  Get one at {C_CYAN}https://console.anthropic.com/settings/keys{C_OFF}\n")
+    print(f"\n  Get a key at {C_CYAN}https://console.anthropic.com/settings/keys{C_OFF}\n")
 
     existing = ""
     if ENV.exists():
@@ -306,7 +353,7 @@ def run() -> bool:
   A local voice assistant. Four short steps.
 """)
 
-    if not step_api_key():
+    if not step_brain():
         return False
 
     settings = load_settings()
@@ -330,9 +377,12 @@ def run() -> bool:
 
 def is_complete() -> bool:
     """Has setup been run? Used to trigger the wizard on first start."""
+    if load_settings().get("CLAUDE_BACKEND") == "claude_code":
+        return True
     if not ENV.exists():
         return False
-    return "ANTHROPIC_API_KEY=sk" in ENV.read_text(encoding="utf-8")
+    env = ENV.read_text(encoding="utf-8")
+    return "ANTHROPIC_API_KEY=sk" in env or "JARVIS_BACKEND=claude_code" in env
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ settings.json
 notes.md
 
 # generated at runtime
+.claude_code/
 .app_index.json
 jarvis.ico
 

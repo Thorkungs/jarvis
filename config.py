@@ -187,7 +187,52 @@ WHISPER_LANGUAGE = "en"
 WHISPER_CPU_THREADS = 0
 
 # --------------------------------------------------------------------------
-# Claude
+# Claude backend
+#
+# "api"         -- Anthropic API with ANTHROPIC_API_KEY, billed per token.
+#                  Fastest first word. The default.
+# "claude_code" -- runs every turn through YOUR OWN Claude Code CLI, logged
+#                  in with your Claude account, so usage comes out of your
+#                  Pro/Max plan limits (shared with the Claude app) and no
+#                  API key is needed. Costs roughly 1-2 s of CLI startup per
+#                  turn. For personal use on your own machine.
+#
+# The setup wizard asks which you want. For claude_code: install Claude Code,
+# run `claude` once in a terminal and log in. Nothing goes in .env.
+# --------------------------------------------------------------------------
+CLAUDE_BACKEND = os.getenv("JARVIS_BACKEND", "api")   # "api" | "claude_code"
+
+# Path to the claude executable. Blank = find it on PATH, then the native
+# installer's default location (~\.local\bin\claude.exe).
+CLAUDE_CODE_PATH = os.getenv("CLAUDE_CODE_PATH", "")
+
+# Model aliases Claude Code understands: "sonnet", "haiku", "opus".
+# Sonnet matches the API path. Haiku is noticeably snappier for voice and
+# lighter on plan limits; try it if replies feel slow.
+CLAUDE_CODE_MODEL = "sonnet"
+
+# The background "what did I learn about him" pass is a whole extra Claude
+# call per turn. On the subscription that eats plan usage, so it runs on
+# Haiku, and you can switch it off entirely here. Explicit "remember that..."
+# still works either way because that is a tool, not this pass.
+CLAUDE_CODE_MEMORY_EXTRACT = True
+CLAUDE_CODE_MEMORY_MODEL = "haiku"
+
+# Conversation continuity. Each turn resumes the previous Claude Code
+# session; after this long idle, or this many turns, JARVIS starts fresh so
+# the context (and old screenshots) does not grow forever.
+CLAUDE_CODE_SESSION_IDLE_MIN = 10
+CLAUDE_CODE_SESSION_MAX_TURNS = 20
+
+# Hard ceiling on one turn, tool calls included.
+CLAUDE_CODE_TIMEOUT_S = 180
+
+# Scratch folder for the generated system prompt and MCP config. Gitignored;
+# mcp.json holds a per-launch localhost token.
+CLAUDE_CODE_WORKDIR = PROJECT_ROOT / ".claude_code"
+
+# --------------------------------------------------------------------------
+# Claude (API backend)
 # --------------------------------------------------------------------------
 CLAUDE_MODEL = "claude-sonnet-4-6"
 

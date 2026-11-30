@@ -9,7 +9,10 @@ speaking while Claude is still generating.
 import re
 import time
 
-import anthropic
+try:
+    import anthropic
+except ImportError:  # only needed when CLAUDE_BACKEND = "api"
+    anthropic = None
 
 import config
 import tools
@@ -58,8 +61,12 @@ def split_sentences(buffer: str) -> tuple[list[str], str]:
     return sentences, buffer[start:]
 
 
-class Agent:
-    """Holds the Claude client and the conversation history."""
+class ApiAgent:
+    """The original brain: Anthropic API with an API key.
+
+    Used when CLAUDE_BACKEND = "api". See brain/claude_code.py for the
+    alternative that runs on your Claude subscription through Claude Code.
+    """
 
     def __init__(self, user: str = ""):
         if not config.ANTHROPIC_API_KEY:
@@ -273,3 +280,16 @@ class Agent:
         memory.learn_async(self.client, text, reply)
 
         return reply
+
+
+def Agent(user: str = ""):
+    """Build whichever brain config.CLAUDE_BACKEND selects.
+
+    "api" runs on an Anthropic API key. "claude_code" runs every turn through
+    your own logged-in Claude Code CLI, billed to your Claude plan. Both
+    expose the same respond() / reset() / first_token_ms surface.
+    """
+    if config.CLAUDE_BACKEND == "claude_code":
+        from brain.claude_code import ClaudeCodeAgent
+        return ClaudeCodeAgent(user)
+    return ApiAgent(user)

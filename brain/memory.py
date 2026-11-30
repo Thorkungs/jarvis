@@ -253,20 +253,17 @@ def _extract(client, user_text: str, assistant_text: str) -> None:
     """Ask Claude what was worth learning. Runs on a background thread."""
     known = "\n".join(f"- {f['text']}" for f in profile.facts) or "(none yet)"
 
+    prompt = _EXTRACT_PROMPT.format(
+        known=known, user=user_text, assistant=assistant_text
+    )
+
     try:
-        response = client.messages.create(
-            model=config.MEMORY_MODEL,
-            max_tokens=500,
-            thinking={"type": "disabled"},
-            output_config={"effort": "low"},
-            messages=[{
-                "role": "user",
-                "content": _EXTRACT_PROMPT.format(
-                    known=known, user=user_text, assistant=assistant_text
-                ),
-            }],
-        )
-        raw = "".join(b.text for b in response.content if b.type == "text").strip()
+        if client is None:
+            # Claude Code backend: no API client, run on the subscription.
+            from brain.claude_code import complete
+            raw = complete(prompt)
+        else:
+            raw = _extract_api(client, prompt)
 
         # Structured outputs are not available on every model, so the reply
         # is plain text. Pull the array out rather than trusting the whole
@@ -282,6 +279,18 @@ def _extract(client, user_text: str, assistant_text: str) -> None:
     except Exception as exc:
         # Learning is best-effort. It must never affect the conversation.
         print(f"[memory] extraction skipped: {exc}")
+
+
+def _extract_api(client, prompt: str) -> str:
+    """The API-key extraction call."""
+    response = client.messages.create(
+        model=config.MEMORY_MODEL,
+        max_tokens=500,
+        thinking={"type": "disabled"},
+        output_config={"effort": "low"},
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return "".join(b.text for b in response.content if b.type == "text").strip()
 
 
 def learn_async(client, user_text: str, assistant_text: str) -> None:

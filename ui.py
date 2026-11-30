@@ -436,8 +436,10 @@ class JarvisUI:
 
 
 if __name__ == "__main__":
-    if not config.ANTHROPIC_API_KEY:
-        # The window is useless without a key, and a dialog box cannot walk
+    import setup
+
+    if not setup.is_complete():
+        # The window is useless without a brain, and a dialog box cannot walk
         # someone through setup. Point them at the wizard, which can.
         import tkinter.messagebox as mb
 

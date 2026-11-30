@@ -4,7 +4,8 @@ A local, always-listening voice assistant for Windows. Say **"Jarvis"**, give it
 a command, and it does the thing and answers in a dry British voice.
 
 The wake word, speech recognition and the fallback voice all run on your own
-machine. The only credential you need is an Anthropic API key.
+machine. To reach Claude you need either an Anthropic API key, or your own
+Claude subscription through Claude Code.
 
 ```
 you     Jarvis... open Steam and set a timer for twenty minutes.
@@ -34,8 +35,23 @@ pip install -r requirements.txt
 python setup.py
 ```
 
-`setup.py` asks for your API key, a few questions so it knows who you are, and
-which optional features you want. About a minute.
+`setup.py` asks how to reach Claude, a few questions so it knows who you are,
+and which optional features you want. About a minute.
+
+### API key or Claude subscription
+
+| | API key | Claude subscription |
+|---|---|---|
+| Billing | Pay per token | Counts against your Pro/Max plan limits |
+| Setup | Paste a key | Install Claude Code, run `claude` once, log in |
+| Speed | Fastest first word | About a second slower per reply (CLI startup) |
+
+With the subscription option, every turn runs your own `claude` CLI in print
+mode. JARVIS's tools are handed to it over a local MCP server bound to
+`127.0.0.1` with a per-launch token, and Claude Code's shell and file editing
+tools are switched off, so a misheard command can only reach JARVIS's own
+tools. It is meant for personal use on your own machine. Switch any time with
+`python jarvis.py --setup`, or set `CLAUDE_BACKEND` in `settings.json`.
 
 ```bash
 python ui.py            # the desktop window
@@ -93,7 +109,7 @@ IDLE ──"Jarvis"──> LISTENING ──silence──> THINKING ──> SPEAK
 | Wake word | `openwakeword`, local ONNX, no account |
 | Endpointing | `webrtcvad` decides when you stopped talking |
 | Speech to text | `faster-whisper` `small.en`, local, on CPU |
-| Reasoning | Claude, streaming, with tool use |
+| Reasoning | Claude, streaming, with tool use (API, or Claude Code over MCP) |
 | Speech | Microsoft Edge neural voices, or local Windows voices offline |
 
 Replies are streamed sentence by sentence, so speech starts before Claude has
